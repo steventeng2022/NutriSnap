@@ -86,35 +86,16 @@ async function analyze(request, env) {
   }
 }
 
-const DEFAULT_SITE = "https://lin3598197.github.io/NutriSnap/";
-
-function withCors(response, origin) {
-  const headers = new Headers(response.headers);
-  headers.set("Access-Control-Allow-Origin", origin);
-  headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "content-type");
-  headers.set("Access-Control-Max-Age", "86400");
-  headers.append("Vary", "Origin");
-  return new Response(response.body, { status: response.status, headers });
-}
-
-// The Worker is API-only. The web app is served by GitHub Pages and may call it cross-origin.
+// Static files in public/ are served before this code runs (see [assets] in wrangler.toml),
+// so only the API and unknown paths reach it.
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const site = env.SITE_URL || DEFAULT_SITE;
-    if (url.pathname === "/api/analyze") {
-      const origin = request.headers.get("Origin");
-      // Android and other non-browser clients send no Origin header.
-      if (origin && origin !== new URL(site).origin) return error("Origin not allowed", 403);
-      let response;
-      if (request.method === "OPTIONS") response = new Response(null, { status: 204, headers: { Allow: "POST, OPTIONS" } });
-      else if (request.method !== "POST") response = error("Method not allowed", 405, { Allow: "POST, OPTIONS" });
-      else response = await analyze(request, env);
-      return origin ? withCors(response, origin) : response;
-    }
-    if (url.pathname.startsWith("/api/")) return error("Not found", 404);
-    // Old links to the Worker's root now lead to the web app.
-    return Response.redirect(site, 302);
+    if (url.pathname !== "/api/analyze") return error("Not found", 404);
+    // Browsers may only call the API from this site. Android and other non-browser clients send no Origin.
+    const origin = request.headers.get("Origin");
+    if (origin && origin !== url.origin) return error("Origin not allowed", 403);
+    if (request.method !== "POST") return error("Method not allowed", 405, { Allow: "POST" });
+    return analyze(request, env);
   },
 };
