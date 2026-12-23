@@ -34,8 +34,8 @@ export function parseNutrition(output) {
 export const defaultModel = "claude-sonnet-5-5";
 export const defaultBaseUrl = "https://api.anthropic.com";
 export const formats = ["anthropic", "openai"];
-// The web app is static (GitHub Pages); the Worker is only the API backend.
-export const backendUrl = "https://nutrisnap-backend.lin3598197.workers.dev/api/analyze";
+// The same Worker serves the web app and the API.
+export const backendUrl = "/api/analyze";
 
 // Build the chat endpoint for a user-supplied base URL. Only https (or http on localhost) is allowed.
 export function providerEndpoint(baseUrl, format) {
